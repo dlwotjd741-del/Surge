@@ -38,19 +38,7 @@ tr.top td{font-weight:700}
 .kk a+a{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
 .dot{width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,.9);box-shadow:0 0 2px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
 .tag{background:#e6261f;color:#fff;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:800;white-space:nowrap;transform:translateY(-20px);box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.cv{margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
-.cv h2{font-size:clamp(22px,3vw,28px);margin:0 0 4px;font-weight:800}
-.cvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:start;margin-top:16px}
-@media(max-width:760px){.cvg{grid-template-columns:minmax(0,1fr)}}
-.cvf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.cvf .full{grid-column:1/-1}
-select{font:inherit;font-size:16px;padding:10px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
-.cvf button{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:8px;cursor:pointer}
-.b1{background:var(--blue);color:#fff}.b2{background:var(--card);color:var(--ink);border:1.5px solid var(--line)!important}
-.cvt td:nth-child(2),.cvt td:nth-child(3){font-family:Figtree,sans-serif;font-variant-numeric:tabular-nums}
-.cvt td,.cvt th{white-space:normal}
 .cp{font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
-.hint2{font-size:13px;color:var(--mute);margin:8px 0 0}
 .srch{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:12px}
 .srow{display:flex;gap:8px}.srow input{flex:1}
 .srow button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border:0;border-radius:8px;background:#0e1116;color:#fff;cursor:pointer}
@@ -86,28 +74,6 @@ select{font:inherit;font-size:16px;padding:10px 12px;min-height:46px;border:1.5p
 <div class="legend"><span>해일고</span><span class="num">0.4m</span><span class="ramp"></span><span class="num">2.9m</span><span>· 지도 클릭으로도 검색</span></div>
 </div>
 </div>
-<section class="cv" id="conv">
-<h2>위경도 변환기</h2>
-<p class="sub" style="margin:0">십진수 · 도분초 · TM(GRS80 서부/중부/동부/동해 원점) · UTM-K 사이를 바꾸고, 그 좌표로 바로 해일고를 찾습니다.</p>
-<div class="cvg">
-<div>
-<form class="cvf" id="cf">
-<label class="full">입력 형식<select id="cfmt">
-<option value="dd">십진수 (도)</option><option value="dms">도분초 (예: 35 6 0 / 35°06'00")</option>
-<option value="5185">TM 서부원점 (EPSG:5185)</option><option value="5186">TM 중부원점 (EPSG:5186)</option>
-<option value="5187">TM 동부원점 (EPSG:5187)</option><option value="5188">TM 동해원점 (EPSG:5188)</option>
-<option value="5179">UTM-K (EPSG:5179)</option></select></label>
-<label><span id="la1">위도</span><input id="ci1" autocomplete="off"></label>
-<label><span id="la2">경도</span><input id="ci2" autocomplete="off"></label>
-<button class="b2" type="submit">변환만</button>
-<button class="b1" type="button" id="cgo">변환 후 해일고 찾기</button>
-</form>
-<div class="err" id="cerr"></div>
-<p class="hint2">TM·UTM-K는 북쪽값(N, 측량 X)과 동쪽값(E, 측량 Y)을 넣으세요. 측지계는 GRS80(세계측지계) 기준이며, 옛 Bessel 좌표는 지원하지 않습니다.</p>
-</div>
-<div><table class="cvt"><thead><tr><th>형식</th><th>위도 / 북(N)</th><th>경도 / 동(E)</th><th></th></tr></thead><tbody id="cout"></tbody></table></div>
-</div>
-</section>
 <p class="note">거리는 구면 거리(하버사인)로 계산합니다. 격자는 연안선을 따라 배치돼 있어서 내륙이나 먼바다 좌표는 가장 가까운 연안 격자 값을 돌려줍니다. 출처: 「해일피해예측 정밀격자 수치모델 구축 및 설계해면 추산 연구」 부록 1.</p>
 </div>
 <script src="surge.js"></script>
@@ -134,42 +100,7 @@ function run(){const lon=parseFloat($("lon").value),lat=parseFloat($("lat").valu
    +'<table><thead><tr><th>격자</th><th>경도</th><th>위도</th><th>해일고</th><th>거리</th></tr></thead><tbody>'
    +best.map((r,i)=>'<tr class="'+(i?'':'top')+' num"><td>'+r[0]+'</td><td>'+r[1].toFixed(4)+'</td><td>'+r[2].toFixed(4)+'</td><td>'+r[3].toFixed(2)+' m</td><td>'+km(r[4])+'</td></tr>').join("")+'</tbody></table>';
   try{localStorage.setItem("surgeQ",JSON.stringify([lon,lat]))}catch(e){}
-  if(typeof paintCv==="function"){paintCv(lat,lon);if($("cfmt").value==="dd"&&!$("ci1").value){$("ci1").value=lat;$("ci2").value=lon}}
   mark(lon,lat,b)}
-
-/* ===== 위경도 변환기 ===== */
-const TA=6378137,TF=1/298.257222101,E2=TF*(2-TF),EP2=E2/(1-E2),RD=Math.PI/180;
-const PJ={"5185":{n:"TM 서부원점",lat0:38,lon0:125,k:1,x0:200000,y0:600000},"5186":{n:"TM 중부원점",lat0:38,lon0:127,k:1,x0:200000,y0:600000},
- "5187":{n:"TM 동부원점",lat0:38,lon0:129,k:1,x0:200000,y0:600000},"5188":{n:"TM 동해원점",lat0:38,lon0:131,k:1,x0:200000,y0:600000},
- "5179":{n:"UTM-K",lat0:38,lon0:127.5,k:0.9996,x0:1000000,y0:2000000}};
-function Mm(p){return TA*((1-E2/4-3*E2*E2/64-5*E2**3/256)*p-(3*E2/8+3*E2*E2/32+45*E2**3/1024)*Math.sin(2*p)+(15*E2*E2/256+45*E2**3/1024)*Math.sin(4*p)-(35*E2**3/3072)*Math.sin(6*p))}
-function tmF(lat,lon,P){const p=lat*RD,l=(lon-P.lon0)*RD,s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=TA/Math.sqrt(1-E2*s*s),T=t*t,C=EP2*c*c,a=l*c;
- const x=P.k*N*(a+(1-T+C)*a**3/6+(5-18*T+T*T+72*C-58*EP2)*a**5/120);
- const y=P.k*(Mm(p)-Mm(P.lat0*RD)+N*t*(a*a/2+(5-T+9*C+4*C*C)*a**4/24+(61-58*T+T*T+600*C-330*EP2)*a**6/720));
- return[y+P.y0,x+P.x0]}
-function tmI(n,e,P){const m=Mm(P.lat0*RD)+(n-P.y0)/P.k,mu=m/(TA*(1-E2/4-3*E2*E2/64-5*E2**3/256)),e1=(1-Math.sqrt(1-E2))/(1+Math.sqrt(1-E2));
- const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
- const s=Math.sin(p1),c=Math.cos(p1),t=Math.tan(p1),N=TA/Math.sqrt(1-E2*s*s),Rr=TA*(1-E2)/Math.pow(1-E2*s*s,1.5),T=t*t,C=EP2*c*c,D=(e-P.x0)/(N*P.k);
- const lat=p1-(N*t/Rr)*(D*D/2-(5+3*T+10*C-4*C*C-9*EP2)*D**4/24+(61+90*T+298*C+45*T*T-252*EP2-3*C*C)*D**6/720);
- const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*EP2+24*T*T)*D**5/120)/c;return[lat/RD,P.lon0+lon/RD]}
-function dms(v,pos,neg){const h=v<0?neg:pos;v=Math.abs(v);let d=Math.floor(v),m=Math.floor((v-d)*60),s=((v-d)*60-m)*60;if(s>=59.9995){s=0;m++}if(m>=60){m=0;d++}return d+"°"+String(m).padStart(2,"0")+"'"+s.toFixed(3).padStart(6,"0")+'" '+h}
-function pdms(str){const t=String(str).trim();if(!t)return NaN;const neg=/[SWsw]|^-/.test(t);const n=(t.match(/\d+(\.\d+)?/g)||[]).map(Number);if(!n.length)return NaN;const v=n[0]+(n[1]||0)/60+(n[2]||0)/3600;return neg?-v:v}
-let CV=null;
-function paintCv(lat,lon){CV=[lat,lon];const rows=[["십진수",lat.toFixed(7),lon.toFixed(7)],["도분초",dms(lat,"N","S"),dms(lon,"E","W")]];
- for(const k in PJ){const r=tmF(lat,lon,PJ[k]);rows.push([PJ[k].n+" ("+k+")",r[0].toFixed(3),r[1].toFixed(3)])}
- $("cout").innerHTML=rows.map((r,i)=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><button type="button" class="cp" data-c="'+i+'">복사</button></td></tr>').join("");
- $("cout").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const r=rows[+b.dataset.c];const t=r[1]+", "+r[2];
-  try{navigator.clipboard.writeText(t).then(()=>{b.textContent="복사됨";setTimeout(()=>b.textContent="복사",1200)},()=>{})}catch(x){}}}
-const LBL={dd:["위도 (예: 35.1)","경도 (예: 129.04)"],dms:["위도 (예: 35 6 0 N)","경도 (예: 129 2 24 E)"]};
-const setLbl=()=>{const f=$("cfmt").value,l=LBL[f]||["북쪽값 N (측량 X, m)","동쪽값 E (측량 Y, m)"];$("la1").textContent=l[0];$("la2").textContent=l[1]};
-$("cfmt").onchange=()=>{setLbl();const f=$("cfmt").value;if(CV){if(f==="dd"){$("ci1").value=CV[0].toFixed(7);$("ci2").value=CV[1].toFixed(7)}else if(f==="dms"){$("ci1").value=dms(CV[0],"N","S");$("ci2").value=dms(CV[1],"E","W")}else{const r=tmF(CV[0],CV[1],PJ[f]);$("ci1").value=r[0].toFixed(3);$("ci2").value=r[1].toFixed(3)}}};
-function readCv(){const f=$("cfmt").value,a=$("ci1").value,b=$("ci2").value;let lat,lon;
- if(f==="dd"){lat=parseFloat(a);lon=parseFloat(b)}else if(f==="dms"){lat=pdms(a);lon=pdms(b)}else{const n=parseFloat(String(a).replace(/,/g,"")),e=parseFloat(String(b).replace(/,/g,""));if(isFinite(n)&&isFinite(e)){[lat,lon]=tmI(n,e,PJ[f])}}
- if(!isFinite(lat)||!isFinite(lon)||lat<30||lat>42||lon<120||lon>135){$("cerr").textContent="좌표를 확인해 주세요. 변환 결과가 한국 범위(위도 30~42, 경도 120~135)를 벗어났어요. TM은 북쪽값·동쪽값 순서인지 확인하세요.";return null}
- $("cerr").textContent="";paintCv(lat,lon);return[lat,lon]}
-$("cf").addEventListener("submit",e=>{e.preventDefault();readCv()});
-$("cgo").onclick=()=>{const r=readCv();if(!r)return;$("lat").value=r[0].toFixed(6);$("lon").value=r[1].toFixed(6);run();window.scrollTo({top:0,behavior:"smooth"})};
-setLbl();
 $("f").addEventListener("submit",e=>{e.preventDefault();run()});
 $("p").addEventListener("input",()=>{const n=($("p").value.match(/-?\d+(\.\d+)?/g)||[]).map(Number);if(n.length>=2){let[a,b]=n;if(a<90){[a,b]=[b,a]}$("lon").value=a;$("lat").value=b;run()}});
 try{const u=new URLSearchParams(location.search);if(u.get("lat")&&u.get("lon")){$("lat").value=u.get("lat");$("lon").value=u.get("lon")}else{const s=JSON.parse(localStorage.getItem("surgeQ"));if(s){$("lon").value=s[0];$("lat").value=s[1]}}}catch(e){}
