@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>해일고 지도</title>
+<meta name="description" content="지도를 누르거나 장소·좌표를 검색하면 가장 가까운 50년 빈도 폭풍해일 설계해면고를 보여줍니다.">
+<meta name="theme-color" content="#0a5cff">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;font:15px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#0e1116;-webkit-text-size-adjust:100%}
+#map{position:fixed;inset:0}
+.top{position:fixed;z-index:20;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:420px}
+.box{background:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10px}
+.row{display:flex;gap:6px}
+.row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #dde3ea;border-radius:10px;outline:0}
+.row input:focus{border-color:#0a5cff}
+.row button{font:inherit;font-weight:700;border:0;border-radius:10px;background:#0a5cff;color:#fff;padding:0 14px;min-height:44px;cursor:pointer}
+.hint{font-size:12px;color:#5b6573;margin:6px 2px 0}
+.list{margin-top:6px;max-height:40vh;overflow:auto}
+.list button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-top:1px solid #eef1f5;padding:9px 4px;cursor:pointer}
+.list small{color:#5b6573}
+.card{position:fixed;z-index:20;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px 16px}
+.card[hidden]{display:none}
+.lab{font-size:13px;color:#5b6573}
+.big{font-size:44px;font-weight:800;line-height:1.05;color:#e6261f;letter-spacing:-1px}
+.big small{font-size:20px;color:#0e1116;margin-left:3px}
+.meta{font-size:13px;color:#5b6573;margin-top:4px}
+.acts{display:flex;gap:8px;margin-top:10px}
+.acts a,.acts button{flex:1;text-align:center;font:inherit;font-size:14px;font-weight:700;padding:10px;border-radius:10px;text-decoration:none;border:1px solid #dde3ea;background:#fff;color:#0e1116;cursor:pointer}
+.acts a{background:#fee500;border-color:#fee500;color:#191919}
+.x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;color:#9aa6b4;cursor:pointer;padding:4px 8px}
+.fab{position:fixed;z-index:20;right:10px;display:flex;flex-direction:column;gap:8px;top:calc(140px + env(safe-area-inset-top))}
+.fab button{width:46px;height:46px;border-radius:12px;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:20px;cursor:pointer}
+.fab button[aria-pressed=false]{opacity:.55}
+.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 2px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
+.me{width:16px;height:16px;border-radius:50%;background:#0a5cff;border:3px solid #fff;box-shadow:0 0 0 2px #0a5cff55;transform:translate(-50%,-50%)}
+.tag{background:#e6261f;color:#fff;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:800;white-space:nowrap;transform:translateY(-20px);box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.legend{position:fixed;z-index:20;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:flex;align-items:center;gap:6px}
+.ramp{width:100px;height:8px;border-radius:4px;background:linear-gradient(90deg,#9cc3ff,#0a5cff,#7a1fd6,#e6261f)}
+body.has-card .legend{display:none}
+</style>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=56cd6a050aa6b8ae139f7609e3640b31&libraries=services&autoload=false"></script>
+</head><body>
+<div id="map"></div>
+<div class="top"><div class="box">
+  <form class="row" id="f"><input id="q" placeholder="장소 또는 좌표 (예: 감천항 / 35.10, 129.04)" autocomplete="off" enterkeyhint="search"><button>찾기</button></form>
+  <div class="hint" id="hint">지도를 누르면 가장 가까운 50년 빈도 폭풍해일고를 보여줘요</div>
+  <div class="list" id="list"></div>
+</div></div>
+<div class="fab"><button type="button" id="loc" title="내 위치">📍</button><button type="button" id="dots" title="격자 점 보기" aria-pressed="true">🌊</button></div>
+<div class="legend">해일고 0.4m <span class="ramp"></span> 2.9m</div>
+<div class="card" id="card" hidden></div>
+<script src="surge.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id),D=window.SURGE,R=Math.PI/180;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function near(la,lo){const c=Math.cos(la*R);let b=null,bd=1e9;for(const d of D){const x=(d[1]-lo)*c,y=d[2]-la,k=x*x+y*y;if(k<bd){bd=k;b=d}}
+  const p=(b[1]-lo)*R,q=(b[2]-la)*R,h=Math.sin(q/2)**2+Math.cos(la*R)*Math.cos(b[2]*R)*Math.sin(p/2)**2;return[b,2*6371*Math.asin(Math.sqrt(h))]}
+const km=k=>k<1?Math.round(k*1000)+" m":k.toFixed(2)+" km";
+function col(v){const t=Math.max(0,Math.min(1,(v-.4)/2.5)),s=[[156,195,255],[10,92,255],[122,31,214],[230,38,31]],i=Math.min(2,Math.floor(t*3)),f=t*3-i;return"rgb("+s[i].map((x,k)=>Math.round(x+(s[i+1][k]-x)*f))+")"}
+if(!window.kakao){$("hint").textContent="지도를 불러오지 못했어요 (카카오 키·도메인 등록 확인)";}
+else kakao.maps.load(()=>{
+  const K=kakao.maps,map=new K.Map($("map"),{center:new K.LatLng(36.0,127.8),level:12});
+  map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+  const ps=new K.services.Places();
+  // 격자 점
+  let dotsOn=true;try{dotsOn=localStorage.getItem("sgdots")!=="0"}catch(e){}
+  const OV=D.map(d=>{const el=document.createElement("div");el.className="dot";el.style.background=col(d[3]);el.title=`격자 ${d[0]} · ${d[3].toFixed(2)}m`;return new K.CustomOverlay({position:new K.LatLng(d[2],d[1]),content:el,zIndex:1})});
+  const setDots=on=>{dotsOn=on;$("dots").setAttribute("aria-pressed",on);OV.forEach(o=>o.setMap(on?map:null));try{localStorage.setItem("sgdots",on?"1":"0")}catch(e){}};
+  setDots(dotsOn);$("dots").onclick=()=>setDots(!dotsOn);
+  // 선택 표시
+  const mk=new K.Marker({}),line=new K.Polyline({strokeWeight:2,strokeColor:"#0e1116",strokeStyle:"dash",strokeOpacity:.8});
+  const ring=new K.Circle({radius:150,strokeWeight:3,strokeColor:"#e6261f",fillColor:"#e6261f",fillOpacity:.12});
+  const tag=new K.CustomOverlay({yAnchor:1,zIndex:6});
+  function show(la,lo,name,fit){
+    const[b,k]=near(la,lo),p=new K.LatLng(la,lo),g=new K.LatLng(b[2],b[1]);
+    mk.setPosition(p);mk.setMap(map);line.setPath([p,g]);line.setMap(map);ring.setPosition(g);ring.setMap(map);
+    tag.setPosition(g);tag.setContent(`<div class="tag">${b[3].toFixed(2)} m</div>`);tag.setMap(map);
+    const c=$("card");c.hidden=false;document.body.classList.add("has-card");
+    c.innerHTML=`<button class="x" type="button" aria-label="닫기">×</button><div class="lab">${name?esc(name)+" · ":""}50년 빈도 폭풍해일 설계해면고</div><div class="big">${b[3].toFixed(2)}<small>m</small></div>
+      <div class="meta">가장 가까운 격자 ${b[0]}번 · ${km(k)} 거리<br>선택 위치 ${la.toFixed(5)}, ${lo.toFixed(5)}</div>
+      <div class="acts"><a href="https://map.kakao.com/link/map/${encodeURIComponent("해일고 "+b[3].toFixed(2)+"m")},${b[2]},${b[1]}" target="_blank" rel="noopener">카카오맵 열기</a><button type="button" id="cp">결과 복사</button></div>`;
+    c.querySelector(".x").onclick=()=>{c.hidden=true;document.body.classList.remove("has-card");[mk,line,ring,tag].forEach(o=>o.setMap(null))};
+    $("cp").onclick=()=>{const t=`${name?name+" ":""}(${la.toFixed(5)}, ${lo.toFixed(5)}) 50년 빈도 폭풍해일고 ${b[3].toFixed(2)}m (격자 ${b[0]}, ${km(k)})`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$("cp").textContent="복사됨"},()=>{})};
+    if(fit){const bd=new K.LatLngBounds();bd.extend(p);bd.extend(g);map.setBounds(bd,120,60,220,60);if(map.getLevel()<4)map.setLevel(4)}
+    try{history.replaceState(null,"",`?lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}`)}catch(e){}
+  }
+  K.event.addListener(map,"click",e=>{$("list").innerHTML="";show(e.latLng.getLat(),e.latLng.getLng(),"",false)});
+  $("f").onsubmit=e=>{e.preventDefault();const v=$("q").value.trim();if(!v)return;$("q").blur();
+    const n=(v.match(/-?\d+(\.\d+)?/g)||[]).map(Number);
+    if(n.length>=2&&/^[\d\s.,\-°NnEe]+$/.test(v)){let[a,b]=n;if(a>90)[a,b]=[b,a];if(a<30||a>42||b<120||b>135){$("hint").textContent="한국 연안 범위(위도 30~42, 경도 120~135)를 벗어났어요";return}$("list").innerHTML="";show(a,b,"",true);return}
+    ps.keywordSearch(v,(res,st)=>{if(st!==K.services.Status.OK||!res.length){$("list").innerHTML="";$("hint").textContent="검색 결과가 없어요";return}
+      $("hint").textContent=`검색 결과 ${res.length}곳 · 눌러서 해일고 보기`;
+      $("list").innerHTML=res.slice(0,8).map((r,i)=>`<button type="button" data-i="${i}">${esc(r.place_name)}<br><small>${esc(r.road_address_name||r.address_name)}</small></button>`).join("");
+      $("list").onclick=ev=>{const t=ev.target.closest("[data-i]");if(!t)return;const r=res[+t.dataset.i];$("list").innerHTML="";$("hint").textContent="지도를 누르면 가장 가까운 50년 빈도 폭풍해일고를 보여줘요";show(+r.y,+r.x,r.place_name,true)}})};
+  const me=new K.CustomOverlay({zIndex:5,content:'<div class="me"></div>'});
+  $("loc").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const la=p.coords.latitude,lo=p.coords.longitude;me.setPosition(new K.LatLng(la,lo));me.setMap(map);show(la,lo,"내 위치",true)},()=>{$("hint").textContent="위치 권한을 허용해 주세요"},{enableHighAccuracy:true,timeout:9000})};
+  const u=new URLSearchParams(location.search);if(u.get("lat")&&u.get("lon"))show(+u.get("lat"),+u.get("lon"),"",true);
+});
+}
+</script>
+</body></html>
