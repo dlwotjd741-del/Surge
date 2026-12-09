@@ -1,102 +1,173 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>해일고 지도</title>
-<meta name="description" content="지도를 누르거나 장소·좌표를 검색하면 가장 가까운 50년 빈도 폭풍해일 설계해면고를 보여줍니다.">
-<meta name="theme-color" content="#0a5cff">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>폭풍해일고 찾기</title>
+<meta name="description" content="경도·위도를 넣으면 가장 가까운 50년 빈도 폭풍해일 설계해면고를 찾아 줍니다.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&family=Noto+Sans+KR:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;font:15px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:#0e1116;-webkit-text-size-adjust:100%}
-#map{position:fixed;inset:0}
-.top{position:fixed;z-index:20;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;max-width:420px}
-.box{background:#fff;border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10px}
-.row{display:flex;gap:6px}
-.row input{flex:1;min-width:0;font:inherit;font-size:16px;padding:9px 11px;border:1.5px solid #dde3ea;border-radius:10px;outline:0}
-.row input:focus{border-color:#0a5cff}
-.row button{font:inherit;font-weight:700;border:0;border-radius:10px;background:#0a5cff;color:#fff;padding:0 14px;min-height:44px;cursor:pointer}
-.hint{font-size:12px;color:#5b6573;margin:6px 2px 0}
-.list{margin-top:6px;max-height:40vh;overflow:auto}
-.list button{display:block;width:100%;text-align:left;font:inherit;font-size:14px;background:none;border:0;border-top:1px solid #eef1f5;padding:9px 4px;cursor:pointer}
-.list small{color:#5b6573}
-.card{position:fixed;z-index:20;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:420px;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:14px 16px}
-.card[hidden]{display:none}
-.lab{font-size:13px;color:#5b6573}
-.big{font-size:44px;font-weight:800;line-height:1.05;color:#e6261f;letter-spacing:-1px}
-.big small{font-size:20px;color:#0e1116;margin-left:3px}
-.meta{font-size:13px;color:#5b6573;margin-top:4px}
-.acts{display:flex;gap:8px;margin-top:10px}
-.acts a,.acts button{flex:1;text-align:center;font:inherit;font-size:14px;font-weight:700;padding:10px;border-radius:10px;text-decoration:none;border:1px solid #dde3ea;background:#fff;color:#0e1116;cursor:pointer}
-.acts a{background:#fee500;border-color:#fee500;color:#191919}
-.x{position:absolute;top:6px;right:8px;border:0;background:none;font-size:22px;color:#9aa6b4;cursor:pointer;padding:4px 8px}
-.fab{position:fixed;z-index:20;right:10px;display:flex;flex-direction:column;gap:8px;top:calc(140px + env(safe-area-inset-top))}
-.fab button{width:46px;height:46px;border-radius:12px;border:0;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:20px;cursor:pointer}
-.fab button[aria-pressed=false]{opacity:.55}
-.dot{width:9px;height:9px;border-radius:50%;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 2px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
-.me{width:16px;height:16px;border-radius:50%;background:#0a5cff;border:3px solid #fff;box-shadow:0 0 0 2px #0a5cff55;transform:translate(-50%,-50%)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#e8edf3);--mute:light-dark(#5b6573,#9aa6b4);--line:light-dark(#dde3ea,#2a313b);--blue:#0a5cff;--red:#e6261f;--card:light-dark(#f4f7fb,#161b22)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.num{font-family:Figtree,"Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.1;margin:0 0 6px;font-weight:800}
+.sub{color:var(--mute);margin:0 0 24px;font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+input{font:inherit;font-size:17px;padding:10px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.paste{grid-column:1/-1}
+form button{grid-column:1/-1;font:inherit;font-weight:700;min-height:48px;border:0;border-radius:8px;background:var(--blue);color:#fff;cursor:pointer}
+.res{margin-top:24px;padding:20px;border-radius:12px;background:var(--card)}
+.big{font-size:clamp(48px,8vw,72px);font-weight:800;line-height:1;color:var(--red)}
+.big small{font-size:24px;color:var(--ink);margin-left:4px}
+.meta{margin-top:10px;font-size:15px}
+.err{color:var(--red);font-size:15px;margin-top:8px;min-height:1.4em}
+.fig{position:relative;aspect-ratio:1/1.1;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+#map{position:absolute;inset:0}
+.legend{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mute);margin-top:8px;flex-wrap:wrap}
+.ramp{width:140px;height:10px;border-radius:5px;background:linear-gradient(90deg,#9cc3ff,#0a5cff,#7a1fd6,#e6261f)}
+table{width:100%;border-collapse:collapse;margin-top:16px;font-size:15px}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:700;color:var(--mute);font-size:13px}
+td:first-child,th:first-child{text-align:left}
+tr.top td{font-weight:700}
+.kk{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.kk a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;background:#fee500;color:#191919;font-weight:700;font-size:14px;text-decoration:none}
+.kk a+a{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;border:1px solid rgba(255,255,255,.9);box-shadow:0 0 2px rgba(0,0,0,.35);transform:translate(-50%,-50%)}
 .tag{background:#e6261f;color:#fff;border-radius:8px;padding:3px 8px;font-size:13px;font-weight:800;white-space:nowrap;transform:translateY(-20px);box-shadow:0 2px 6px rgba(0,0,0,.25)}
-.legend{position:fixed;z-index:20;left:10px;bottom:calc(14px + env(safe-area-inset-bottom));background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:flex;align-items:center;gap:6px}
-.ramp{width:100px;height:8px;border-radius:4px;background:linear-gradient(90deg,#9cc3ff,#0a5cff,#7a1fd6,#e6261f)}
-body.has-card .legend{display:none}
+.cv{margin-top:40px;padding-top:28px;border-top:1px solid var(--line)}
+.cv h2{font-size:clamp(22px,3vw,28px);margin:0 0 4px;font-weight:800}
+.cvg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:32px;align-items:start;margin-top:16px}
+@media(max-width:760px){.cvg{grid-template-columns:minmax(0,1fr)}}
+.cvf{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cvf .full{grid-column:1/-1}
+select{font:inherit;font-size:16px;padding:10px 12px;min-height:46px;border:1.5px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+.cvf button{font:inherit;font-weight:700;min-height:48px;border:0;border-radius:8px;cursor:pointer}
+.b1{background:var(--blue);color:#fff}.b2{background:var(--card);color:var(--ink);border:1.5px solid var(--line)!important}
+.cvt td:nth-child(2),.cvt td:nth-child(3){font-family:Figtree,sans-serif;font-variant-numeric:tabular-nums}
+.cvt td,.cvt th{white-space:normal}
+.cp{font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
+.hint2{font-size:13px;color:var(--mute);margin:8px 0 0}
+.note{font-size:13px;color:var(--mute);margin-top:20px}
 </style>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=56cd6a050aa6b8ae139f7609e3640b31&libraries=services&autoload=false"></script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=56cd6a050aa6b8ae139f7609e3640b31&autoload=false"></script>
 </head><body>
-<div id="map"></div>
-<div class="top"><div class="box">
-  <form class="row" id="f"><input id="q" placeholder="장소 또는 좌표 (예: 감천항 / 35.10, 129.04)" autocomplete="off" enterkeyhint="search"><button>찾기</button></form>
-  <div class="hint" id="hint">지도를 누르면 가장 가까운 50년 빈도 폭풍해일고를 보여줘요</div>
-  <div class="list" id="list"></div>
-</div></div>
-<div class="fab"><button type="button" id="loc" title="내 위치">📍</button><button type="button" id="dots" title="격자 점 보기" aria-pressed="true">🌊</button></div>
-<div class="legend">해일고 0.4m <span class="ramp"></span> 2.9m</div>
-<div class="card" id="card" hidden></div>
+<div class="band">
+<h1>가장 가까운 폭풍해일고 찾기</h1>
+<p class="sub">전 연안 50년 빈도 폭풍해일 설계해면고 · 격자 2,002개</p>
+<div class="grid">
+<div>
+<form id="f">
+<label class="paste">좌표 붙여넣기 (예: 35.10, 129.04 또는 129.04 35.10)<input id="p" inputmode="decimal" autocomplete="off"></label>
+<label>경도 (lon)<input id="lon" inputmode="decimal" value="126.5970"></label>
+<label>위도 (lat)<input id="lat" inputmode="decimal" value="37.4560"></label>
+<button type="submit">찾기</button>
+</form>
+<div class="err" id="err"></div>
+<div class="res" id="res"></div>
+</div>
+<div>
+<div class="fig"><div id="map"></div></div>
+<div class="legend"><span>해일고</span><span class="num">0.4m</span><span class="ramp"></span><span class="num">2.9m</span><span>· 지도 클릭으로도 검색</span></div>
+</div>
+</div>
+<section class="cv" id="conv">
+<h2>위경도 변환기</h2>
+<p class="sub" style="margin:0">십진수 · 도분초 · TM(GRS80 서부/중부/동부/동해 원점) · UTM-K 사이를 바꾸고, 그 좌표로 바로 해일고를 찾습니다.</p>
+<div class="cvg">
+<div>
+<form class="cvf" id="cf">
+<label class="full">입력 형식<select id="cfmt">
+<option value="dd">십진수 (도)</option><option value="dms">도분초 (예: 35 6 0 / 35°06'00")</option>
+<option value="5185">TM 서부원점 (EPSG:5185)</option><option value="5186">TM 중부원점 (EPSG:5186)</option>
+<option value="5187">TM 동부원점 (EPSG:5187)</option><option value="5188">TM 동해원점 (EPSG:5188)</option>
+<option value="5179">UTM-K (EPSG:5179)</option></select></label>
+<label><span id="la1">위도</span><input id="ci1" autocomplete="off"></label>
+<label><span id="la2">경도</span><input id="ci2" autocomplete="off"></label>
+<button class="b2" type="submit">변환만</button>
+<button class="b1" type="button" id="cgo">변환 후 해일고 찾기</button>
+</form>
+<div class="err" id="cerr"></div>
+<p class="hint2">TM·UTM-K는 북쪽값(N, 측량 X)과 동쪽값(E, 측량 Y)을 넣으세요. 측지계는 GRS80(세계측지계) 기준이며, 옛 Bessel 좌표는 지원하지 않습니다.</p>
+</div>
+<div><table class="cvt"><thead><tr><th>형식</th><th>위도 / 북(N)</th><th>경도 / 동(E)</th><th></th></tr></thead><tbody id="cout"></tbody></table></div>
+</div>
+</section>
+<p class="note">거리는 구면 거리(하버사인)로 계산합니다. 격자는 연안선을 따라 배치돼 있어서 내륙이나 먼바다 좌표는 가장 가까운 연안 격자 값을 돌려줍니다. 출처: 「해일피해예측 정밀격자 수치모델 구축 및 설계해면 추산 연구」 부록 1.</p>
+</div>
 <script src="surge.js"></script>
 <script>
 {
-const $=id=>document.getElementById(id),D=window.SURGE,R=Math.PI/180;
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function near(la,lo){const c=Math.cos(la*R);let b=null,bd=1e9;for(const d of D){const x=(d[1]-lo)*c,y=d[2]-la,k=x*x+y*y;if(k<bd){bd=k;b=d}}
-  const p=(b[1]-lo)*R,q=(b[2]-la)*R,h=Math.sin(q/2)**2+Math.cos(la*R)*Math.cos(b[2]*R)*Math.sin(p/2)**2;return[b,2*6371*Math.asin(Math.sqrt(h))]}
-const km=k=>k<1?Math.round(k*1000)+" m":k.toFixed(2)+" km";
-function col(v){const t=Math.max(0,Math.min(1,(v-.4)/2.5)),s=[[156,195,255],[10,92,255],[122,31,214],[230,38,31]],i=Math.min(2,Math.floor(t*3)),f=t*3-i;return"rgb("+s[i].map((x,k)=>Math.round(x+(s[i+1][k]-x)*f))+")"}
-if(!window.kakao){$("hint").textContent="지도를 불러오지 못했어요 (카카오 키·도메인 등록 확인)";}
-else kakao.maps.load(()=>{
-  const K=kakao.maps,map=new K.Map($("map"),{center:new K.LatLng(36.0,127.8),level:12});
-  map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
-  const ps=new K.services.Places();
-  // 격자 점
-  let dotsOn=true;try{dotsOn=localStorage.getItem("sgdots")!=="0"}catch(e){}
-  const OV=D.map(d=>{const el=document.createElement("div");el.className="dot";el.style.background=col(d[3]);el.title=`격자 ${d[0]} · ${d[3].toFixed(2)}m`;return new K.CustomOverlay({position:new K.LatLng(d[2],d[1]),content:el,zIndex:1})});
-  const setDots=on=>{dotsOn=on;$("dots").setAttribute("aria-pressed",on);OV.forEach(o=>o.setMap(on?map:null));try{localStorage.setItem("sgdots",on?"1":"0")}catch(e){}};
-  setDots(dotsOn);$("dots").onclick=()=>setDots(!dotsOn);
-  // 선택 표시
-  const mk=new K.Marker({}),line=new K.Polyline({strokeWeight:2,strokeColor:"#0e1116",strokeStyle:"dash",strokeOpacity:.8});
-  const ring=new K.Circle({radius:150,strokeWeight:3,strokeColor:"#e6261f",fillColor:"#e6261f",fillOpacity:.12});
-  const tag=new K.CustomOverlay({yAnchor:1,zIndex:6});
-  function show(la,lo,name,fit){
-    const[b,k]=near(la,lo),p=new K.LatLng(la,lo),g=new K.LatLng(b[2],b[1]);
-    mk.setPosition(p);mk.setMap(map);line.setPath([p,g]);line.setMap(map);ring.setPosition(g);ring.setMap(map);
-    tag.setPosition(g);tag.setContent(`<div class="tag">${b[3].toFixed(2)} m</div>`);tag.setMap(map);
-    const c=$("card");c.hidden=false;document.body.classList.add("has-card");
-    c.innerHTML=`<button class="x" type="button" aria-label="닫기">×</button><div class="lab">${name?esc(name)+" · ":""}50년 빈도 폭풍해일 설계해면고</div><div class="big">${b[3].toFixed(2)}<small>m</small></div>
-      <div class="meta">가장 가까운 격자 ${b[0]}번 · ${km(k)} 거리<br>선택 위치 ${la.toFixed(5)}, ${lo.toFixed(5)}</div>
-      <div class="acts"><a href="https://map.kakao.com/link/map/${encodeURIComponent("해일고 "+b[3].toFixed(2)+"m")},${b[2]},${b[1]}" target="_blank" rel="noopener">카카오맵 열기</a><button type="button" id="cp">결과 복사</button></div>`;
-    c.querySelector(".x").onclick=()=>{c.hidden=true;document.body.classList.remove("has-card");[mk,line,ring,tag].forEach(o=>o.setMap(null))};
-    $("cp").onclick=()=>{const t=`${name?name+" ":""}(${la.toFixed(5)}, ${lo.toFixed(5)}) 50년 빈도 폭풍해일고 ${b[3].toFixed(2)}m (격자 ${b[0]}, ${km(k)})`;navigator.clipboard&&navigator.clipboard.writeText(t).then(()=>{$("cp").textContent="복사됨"},()=>{})};
-    if(fit){const bd=new K.LatLngBounds();bd.extend(p);bd.extend(g);map.setBounds(bd,120,60,220,60);if(map.getLevel()<4)map.setLevel(4)}
-    try{history.replaceState(null,"",`?lat=${la.toFixed(5)}&lon=${lo.toFixed(5)}`)}catch(e){}
-  }
-  K.event.addListener(map,"click",e=>{$("list").innerHTML="";show(e.latLng.getLat(),e.latLng.getLng(),"",false)});
-  $("f").onsubmit=e=>{e.preventDefault();const v=$("q").value.trim();if(!v)return;$("q").blur();
-    const n=(v.match(/-?\d+(\.\d+)?/g)||[]).map(Number);
-    if(n.length>=2&&/^[\d\s.,\-°NnEe]+$/.test(v)){let[a,b]=n;if(a>90)[a,b]=[b,a];if(a<30||a>42||b<120||b>135){$("hint").textContent="한국 연안 범위(위도 30~42, 경도 120~135)를 벗어났어요";return}$("list").innerHTML="";show(a,b,"",true);return}
-    ps.keywordSearch(v,(res,st)=>{if(st!==K.services.Status.OK||!res.length){$("list").innerHTML="";$("hint").textContent="검색 결과가 없어요";return}
-      $("hint").textContent=`검색 결과 ${res.length}곳 · 눌러서 해일고 보기`;
-      $("list").innerHTML=res.slice(0,8).map((r,i)=>`<button type="button" data-i="${i}">${esc(r.place_name)}<br><small>${esc(r.road_address_name||r.address_name)}</small></button>`).join("");
-      $("list").onclick=ev=>{const t=ev.target.closest("[data-i]");if(!t)return;const r=res[+t.dataset.i];$("list").innerHTML="";$("hint").textContent="지도를 누르면 가장 가까운 50년 빈도 폭풍해일고를 보여줘요";show(+r.y,+r.x,r.place_name,true)}})};
-  const me=new K.CustomOverlay({zIndex:5,content:'<div class="me"></div>'});
-  $("loc").onclick=()=>{if(!navigator.geolocation)return;navigator.geolocation.getCurrentPosition(p=>{const la=p.coords.latitude,lo=p.coords.longitude;me.setPosition(new K.LatLng(la,lo));me.setMap(map);show(la,lo,"내 위치",true)},()=>{$("hint").textContent="위치 권한을 허용해 주세요"},{enableHighAccuracy:true,timeout:9000})};
-  const u=new URLSearchParams(location.search);if(u.get("lat")&&u.get("lon"))show(+u.get("lat"),+u.get("lon"),"",true);
-});
+const D=window.SURGE,$=id=>document.getElementById(id),R=Math.PI/180;
+const dist=(a,b,c,d)=>{const p=(c-a)*R,q=(d-b)*R,h=Math.sin(q/2)**2+Math.cos(b*R)*Math.cos(d*R)*Math.sin(p/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
+const col=v=>{const t=Math.max(0,Math.min(1,(v-0.4)/2.5)),s=[[156,195,255],[10,92,255],[122,31,214],[230,38,31]],i=Math.min(2,Math.floor(t*3)),f=t*3-i;return"rgb("+s[i].map((x,k)=>Math.round(x+(s[i+1][k]-x)*f))+")"};
+const km=v=>v<1?(v*1000).toFixed(0)+" m":v.toFixed(2)+" km";
+let K=null,map=null,mk,line,ring,tag;
+function mark(lon,lat,b){if(!map)return;const p=new K.LatLng(lat,lon),g=new K.LatLng(b[2],b[1]);
+  mk.setPosition(p);mk.setMap(map);line.setPath([p,g]);line.setMap(map);ring.setPosition(g);ring.setMap(map);
+  tag.setPosition(g);tag.setContent('<div class="tag">'+b[3].toFixed(2)+' m</div>');tag.setMap(map);
+  const bd=new K.LatLngBounds();bd.extend(p);bd.extend(g);map.setBounds(bd,60,60,60,60);if(map.getLevel()<4)map.setLevel(4)}
+let best=[];
+function run(){const lon=parseFloat($("lon").value),lat=parseFloat($("lat").value);
+  if(!isFinite(lon)||!isFinite(lat)||lon<120||lon>135||lat<30||lat>42){$("err").textContent="경도 120~135, 위도 30~42 범위의 숫자를 넣어 주세요.";return}
+  $("err").textContent="";
+  best=D.map(d=>[d[0],d[1],d[2],d[3],dist(lon,lat,d[1],d[2])]).sort((a,b)=>a[4]-b[4]).slice(0,5);
+  const b=best[0];
+  $("res").innerHTML='<div style="font-size:14px;color:var(--mute)">가장 가까운 격자의 설계해면고</div><div class="big num">'+b[3].toFixed(2)+'<small>m</small></div><div class="meta num">격자 '+b[0]+' · 경도 '+b[1].toFixed(5)+', 위도 '+b[2].toFixed(5)+' · 거리 '+km(b[4])+'</div>'
+   +'<div class="kk"><a href="https://map.kakao.com/link/map/'+encodeURIComponent("해일고 "+b[3].toFixed(2)+"m (격자 "+b[0]+")")+','+b[2]+','+b[1]+'" target="_blank" rel="noopener">카카오맵에서 해일고 지점 보기</a><a href="https://map.kakao.com/link/map/'+encodeURIComponent("입력 위치")+','+lat+','+lon+'" target="_blank" rel="noopener">입력 위치 보기</a></div>'
+   +'<table><thead><tr><th>격자</th><th>경도</th><th>위도</th><th>해일고</th><th>거리</th></tr></thead><tbody>'
+   +best.map((r,i)=>'<tr class="'+(i?'':'top')+' num"><td>'+r[0]+'</td><td>'+r[1].toFixed(4)+'</td><td>'+r[2].toFixed(4)+'</td><td>'+r[3].toFixed(2)+' m</td><td>'+km(r[4])+'</td></tr>').join("")+'</tbody></table>';
+  try{localStorage.setItem("surgeQ",JSON.stringify([lon,lat]))}catch(e){}
+  if(typeof paintCv==="function"){paintCv(lat,lon);if($("cfmt").value==="dd"&&!$("ci1").value){$("ci1").value=lat;$("ci2").value=lon}}
+  mark(lon,lat,b)}
+
+/* ===== 위경도 변환기 ===== */
+const TA=6378137,TF=1/298.257222101,E2=TF*(2-TF),EP2=E2/(1-E2),RD=Math.PI/180;
+const PJ={"5185":{n:"TM 서부원점",lat0:38,lon0:125,k:1,x0:200000,y0:600000},"5186":{n:"TM 중부원점",lat0:38,lon0:127,k:1,x0:200000,y0:600000},
+ "5187":{n:"TM 동부원점",lat0:38,lon0:129,k:1,x0:200000,y0:600000},"5188":{n:"TM 동해원점",lat0:38,lon0:131,k:1,x0:200000,y0:600000},
+ "5179":{n:"UTM-K",lat0:38,lon0:127.5,k:0.9996,x0:1000000,y0:2000000}};
+function Mm(p){return TA*((1-E2/4-3*E2*E2/64-5*E2**3/256)*p-(3*E2/8+3*E2*E2/32+45*E2**3/1024)*Math.sin(2*p)+(15*E2*E2/256+45*E2**3/1024)*Math.sin(4*p)-(35*E2**3/3072)*Math.sin(6*p))}
+function tmF(lat,lon,P){const p=lat*RD,l=(lon-P.lon0)*RD,s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=TA/Math.sqrt(1-E2*s*s),T=t*t,C=EP2*c*c,a=l*c;
+ const x=P.k*N*(a+(1-T+C)*a**3/6+(5-18*T+T*T+72*C-58*EP2)*a**5/120);
+ const y=P.k*(Mm(p)-Mm(P.lat0*RD)+N*t*(a*a/2+(5-T+9*C+4*C*C)*a**4/24+(61-58*T+T*T+600*C-330*EP2)*a**6/720));
+ return[y+P.y0,x+P.x0]}
+function tmI(n,e,P){const m=Mm(P.lat0*RD)+(n-P.y0)/P.k,mu=m/(TA*(1-E2/4-3*E2*E2/64-5*E2**3/256)),e1=(1-Math.sqrt(1-E2))/(1+Math.sqrt(1-E2));
+ const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+ const s=Math.sin(p1),c=Math.cos(p1),t=Math.tan(p1),N=TA/Math.sqrt(1-E2*s*s),Rr=TA*(1-E2)/Math.pow(1-E2*s*s,1.5),T=t*t,C=EP2*c*c,D=(e-P.x0)/(N*P.k);
+ const lat=p1-(N*t/Rr)*(D*D/2-(5+3*T+10*C-4*C*C-9*EP2)*D**4/24+(61+90*T+298*C+45*T*T-252*EP2-3*C*C)*D**6/720);
+ const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*EP2+24*T*T)*D**5/120)/c;return[lat/RD,P.lon0+lon/RD]}
+function dms(v,pos,neg){const h=v<0?neg:pos;v=Math.abs(v);let d=Math.floor(v),m=Math.floor((v-d)*60),s=((v-d)*60-m)*60;if(s>=59.9995){s=0;m++}if(m>=60){m=0;d++}return d+"°"+String(m).padStart(2,"0")+"'"+s.toFixed(3).padStart(6,"0")+'" '+h}
+function pdms(str){const t=String(str).trim();if(!t)return NaN;const neg=/[SWsw]|^-/.test(t);const n=(t.match(/\d+(\.\d+)?/g)||[]).map(Number);if(!n.length)return NaN;const v=n[0]+(n[1]||0)/60+(n[2]||0)/3600;return neg?-v:v}
+let CV=null;
+function paintCv(lat,lon){CV=[lat,lon];const rows=[["십진수",lat.toFixed(7),lon.toFixed(7)],["도분초",dms(lat,"N","S"),dms(lon,"E","W")]];
+ for(const k in PJ){const r=tmF(lat,lon,PJ[k]);rows.push([PJ[k].n+" ("+k+")",r[0].toFixed(3),r[1].toFixed(3)])}
+ $("cout").innerHTML=rows.map((r,i)=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td>'+r[2]+'</td><td><button type="button" class="cp" data-c="'+i+'">복사</button></td></tr>').join("");
+ $("cout").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;const r=rows[+b.dataset.c];const t=r[1]+", "+r[2];
+  try{navigator.clipboard.writeText(t).then(()=>{b.textContent="복사됨";setTimeout(()=>b.textContent="복사",1200)},()=>{})}catch(x){}}}
+const LBL={dd:["위도 (예: 35.1)","경도 (예: 129.04)"],dms:["위도 (예: 35 6 0 N)","경도 (예: 129 2 24 E)"]};
+const setLbl=()=>{const f=$("cfmt").value,l=LBL[f]||["북쪽값 N (측량 X, m)","동쪽값 E (측량 Y, m)"];$("la1").textContent=l[0];$("la2").textContent=l[1]};
+$("cfmt").onchange=()=>{setLbl();const f=$("cfmt").value;if(CV){if(f==="dd"){$("ci1").value=CV[0].toFixed(7);$("ci2").value=CV[1].toFixed(7)}else if(f==="dms"){$("ci1").value=dms(CV[0],"N","S");$("ci2").value=dms(CV[1],"E","W")}else{const r=tmF(CV[0],CV[1],PJ[f]);$("ci1").value=r[0].toFixed(3);$("ci2").value=r[1].toFixed(3)}}};
+function readCv(){const f=$("cfmt").value,a=$("ci1").value,b=$("ci2").value;let lat,lon;
+ if(f==="dd"){lat=parseFloat(a);lon=parseFloat(b)}else if(f==="dms"){lat=pdms(a);lon=pdms(b)}else{const n=parseFloat(String(a).replace(/,/g,"")),e=parseFloat(String(b).replace(/,/g,""));if(isFinite(n)&&isFinite(e)){[lat,lon]=tmI(n,e,PJ[f])}}
+ if(!isFinite(lat)||!isFinite(lon)||lat<30||lat>42||lon<120||lon>135){$("cerr").textContent="좌표를 확인해 주세요. 변환 결과가 한국 범위(위도 30~42, 경도 120~135)를 벗어났어요. TM은 북쪽값·동쪽값 순서인지 확인하세요.";return null}
+ $("cerr").textContent="";paintCv(lat,lon);return[lat,lon]}
+$("cf").addEventListener("submit",e=>{e.preventDefault();readCv()});
+$("cgo").onclick=()=>{const r=readCv();if(!r)return;$("lat").value=r[0].toFixed(6);$("lon").value=r[1].toFixed(6);run();window.scrollTo({top:0,behavior:"smooth"})};
+setLbl();
+$("f").addEventListener("submit",e=>{e.preventDefault();run()});
+$("p").addEventListener("input",()=>{const n=($("p").value.match(/-?\d+(\.\d+)?/g)||[]).map(Number);if(n.length>=2){let[a,b]=n;if(a<90){[a,b]=[b,a]}$("lon").value=a;$("lat").value=b;run()}});
+try{const u=new URLSearchParams(location.search);if(u.get("lat")&&u.get("lon")){$("lat").value=u.get("lat");$("lon").value=u.get("lon")}else{const s=JSON.parse(localStorage.getItem("surgeQ"));if(s){$("lon").value=s[0];$("lat").value=s[1]}}}catch(e){}
+run();
+if(window.kakao)kakao.maps.load(()=>{K=kakao.maps;
+  map=new K.Map($("map"),{center:new K.LatLng(36.0,127.8),level:13});map.addControl(new K.ZoomControl(),K.ControlPosition.RIGHT);
+  D.forEach(d=>{const el=document.createElement("div");el.className="dot";el.style.background=col(d[3]);el.title="격자 "+d[0]+" · "+d[3].toFixed(2)+"m";new K.CustomOverlay({map,position:new K.LatLng(d[2],d[1]),content:el,zIndex:1})});
+  mk=new K.Marker({});line=new K.Polyline({strokeWeight:2,strokeColor:"#0e1116",strokeStyle:"dash"});
+  ring=new K.Circle({radius:150,strokeWeight:3,strokeColor:"#e6261f",fillColor:"#e6261f",fillOpacity:.12});tag=new K.CustomOverlay({yAnchor:1,zIndex:6});
+  K.event.addListener(map,"click",e=>{$("lon").value=e.latLng.getLng().toFixed(4);$("lat").value=e.latLng.getLat().toFixed(4);run()});
+  if(best[0])run()});
 }
 </script>
 </body></html>
