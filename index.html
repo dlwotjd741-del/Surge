@@ -51,15 +51,27 @@ select{font:inherit;font-size:16px;padding:10px 12px;min-height:46px;border:1.5p
 .cvt td,.cvt th{white-space:normal}
 .cp{font:inherit;font-size:12px;padding:4px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}
 .hint2{font-size:13px;color:var(--mute);margin:8px 0 0}
+.srch{display:grid;gap:4px;font-size:14px;color:var(--mute);margin-bottom:12px}
+.srow{display:flex;gap:8px}.srow input{flex:1}
+.srow button{font:inherit;font-weight:700;min-height:46px;padding:0 18px;border:0;border-radius:8px;background:#0e1116;color:#fff;cursor:pointer}
+.alist{border:1px solid var(--line);border-radius:8px;margin-bottom:12px;max-height:300px;overflow:auto}
+.alist:empty{display:none}
+.alist button{display:block;width:100%;text-align:left;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);border:0;border-bottom:1px solid var(--line);padding:10px 12px;cursor:pointer}
+.alist button:last-child{border-bottom:0}.alist small{display:block;color:var(--mute);font-size:13px}
+.picked{font-size:14px;margin:-4px 0 12px;padding:10px 12px;border-radius:8px;background:var(--card)}.picked:empty{display:none}
+.picked b{font-family:Figtree,sans-serif}
 .note{font-size:13px;color:var(--mute);margin-top:20px}
 </style>
-<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=56cd6a050aa6b8ae139f7609e3640b31&autoload=false"></script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=56cd6a050aa6b8ae139f7609e3640b31&libraries=services&autoload=false"></script>
 </head><body>
 <div class="band">
 <h1>가장 가까운 폭풍해일고 찾기</h1>
 <p class="sub">전 연안 50년 빈도 폭풍해일 설계해면고 · 격자 2,002개</p>
 <div class="grid">
 <div>
+<div class="srch">주소·장소 검색 (예: 부산 영도구 해양로 195 / 감천항)<div class="srow"><input id="addr" autocomplete="off" enterkeyhint="search"><button type="button" id="abtn">검색</button></div></div>
+<div class="alist" id="alist"></div>
+<div class="picked" id="picked"></div>
 <form id="f">
 <label class="paste">좌표 붙여넣기 (예: 35.10, 129.04 또는 129.04 35.10)<input id="p" inputmode="decimal" autocomplete="off"></label>
 <label>경도 (lon)<input id="lon" inputmode="decimal" value="126.5970"></label>
@@ -104,6 +116,7 @@ select{font:inherit;font-size:16px;padding:10px 12px;min-height:46px;border:1.5p
 const D=window.SURGE,$=id=>document.getElementById(id),R=Math.PI/180;
 const dist=(a,b,c,d)=>{const p=(c-a)*R,q=(d-b)*R,h=Math.sin(q/2)**2+Math.cos(b*R)*Math.cos(d*R)*Math.sin(p/2)**2;return 2*6371*Math.asin(Math.sqrt(h))};
 const col=v=>{const t=Math.max(0,Math.min(1,(v-0.4)/2.5)),s=[[156,195,255],[10,92,255],[122,31,214],[230,38,31]],i=Math.min(2,Math.floor(t*3)),f=t*3-i;return"rgb("+s[i].map((x,k)=>Math.round(x+(s[i+1][k]-x)*f))+")"};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const km=v=>v<1?(v*1000).toFixed(0)+" m":v.toFixed(2)+" km";
 let K=null,map=null,mk,line,ring,tag;
 function mark(lon,lat,b){if(!map)return;const p=new K.LatLng(lat,lon),g=new K.LatLng(b[2],b[1]);
@@ -167,7 +180,20 @@ if(window.kakao)kakao.maps.load(()=>{K=kakao.maps;
   mk=new K.Marker({});line=new K.Polyline({strokeWeight:2,strokeColor:"#0e1116",strokeStyle:"dash"});
   ring=new K.Circle({radius:150,strokeWeight:3,strokeColor:"#e6261f",fillColor:"#e6261f",fillOpacity:.12});tag=new K.CustomOverlay({yAnchor:1,zIndex:6});
   K.event.addListener(map,"click",e=>{$("lon").value=e.latLng.getLng().toFixed(4);$("lat").value=e.latLng.getLat().toFixed(4);run()});
-  if(best[0])run()});
+  if(best[0])run();
+  const gc=new K.services.Geocoder(),ps=new K.services.Places();
+  const pick=(name,sub,lat,lon)=>{$("alist").innerHTML="";$("picked").innerHTML=esc(name)+(sub?' <span style="color:var(--mute)">'+esc(sub)+'</span>':'')+'<br>위도 <b>'+lat.toFixed(6)+'</b> · 경도 <b>'+lon.toFixed(6)+'</b> <button type="button" class="cp" id="pcp">복사</button>';
+    $("pcp").onclick=()=>{try{navigator.clipboard.writeText(lat.toFixed(6)+", "+lon.toFixed(6)).then(()=>{$("pcp").textContent="복사됨"},()=>{})}catch(x){}};
+    $("lat").value=lat.toFixed(6);$("lon").value=lon.toFixed(6);run()};
+  const list=items=>{if(items.length===1){const r=items[0];pick(r[0],r[1],r[2],r[3]);return}
+    $("alist").innerHTML=items.slice(0,10).map((r,i)=>'<button type="button" data-a="'+i+'">'+esc(r[0])+'<small>'+esc(r[1])+'</small></button>').join("");
+    $("alist").onclick=e=>{const b=e.target.closest("[data-a]");if(b){const r=items[+b.dataset.a];pick(r[0],r[1],r[2],r[3])}}};
+  const search=()=>{const q=$("addr").value.trim();if(!q)return;$("picked").innerHTML="";$("alist").innerHTML="";
+    gc.addressSearch(q,(res,st)=>{if(st===K.services.Status.OK&&res.length){list(res.map(r=>[r.address_name,(r.road_address&&r.road_address.address_name!==r.address_name)?r.road_address.address_name:"",+r.y,+r.x]));return}
+      ps.keywordSearch(q,(r2,s2)=>{if(s2===K.services.Status.OK&&r2.length){list(r2.map(r=>[r.place_name,r.road_address_name||r.address_name,+r.y,+r.x]));return}
+        $("picked").textContent="검색 결과가 없어요. 주소를 다시 확인해 주세요."})})};
+  $("abtn").onclick=search;$("addr").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();search()}});
+});
 }
 </script>
 </body></html>
